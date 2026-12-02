@@ -1,0 +1,39 @@
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-latest,  arch: amd64,  target: linux-amd64 }
+          - { os: ubuntu-24.04-arm, arch: arm64, target: linux-arm64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with: { go-version: stable }
+
+      - name: Build
+        run: |
+          CGO_ENABLED=0 GOOS=$(echo ${{ matrix.target }} | cut -d- -f1) \
+          GOARCH=${{ matrix.arch }} go build -o elvish-${{ matrix.target }} ./cmd/elvish
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elvish-${{ matrix.target }}
+          path: elvish-${{ matrix.target }}
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
+
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: elvish-*
