@@ -1,6 +1,11 @@
+name: Compile on tag
+
 on:
   push:
     tags: ["v*"]
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -27,13 +32,13 @@ jobs:
           path: elvish-${{ matrix.target }}
 
   release:
+    name: Publish binaries
     needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with: { merge-multiple: true }
 
-      - name: Release
-        uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v2
         with:
           files: elvish-*
